@@ -1,0 +1,137 @@
+{
+  "name": "spotify-floating-lyrics",
+  "displayName": "Spotify Floating Lyrics",
+  "description": "Hiển thị lời bài hát Spotify chuyển động từ dưới lên và mờ dần trong VS Code",
+  "version": "1.0.0",
+  "publisher": "antigravity",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/example/spotify-floating-lyrics"
+  },
+  "keywords": [
+    "spotify",
+    "lyrics",
+    "karaoke",
+    "music",
+    "animation"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "spotify-lyrics-container",
+          "title": "Spotify Lyrics",
+          "icon": "resources/spotify-icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "spotify-lyrics-container": [
+        {
+          "type": "webview",
+          "id": "spotify-lyrics.sidebarView",
+          "name": "Floating Lyrics"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "spotify-lyrics.openLyricsPanel",
+        "title": "Spotify Lyrics: Mở bảng lời bài hát (Floating Panel)",
+        "icon": "$(play-circle)"
+      },
+      {
+        "command": "spotify-lyrics.login",
+        "title": "Spotify Lyrics: Đăng nhập tài khoản Spotify",
+        "icon": "$(sign-in)"
+      },
+      {
+        "command": "spotify-lyrics.logout",
+        "title": "Spotify Lyrics: Đăng xuất Spotify",
+        "icon": "$(sign-out)"
+      },
+      {
+        "command": "spotify-lyrics.togglePlayPause",
+        "title": "Spotify Lyrics: Phát / Tạm dừng",
+        "icon": "$(debug-pause)"
+      },
+      {
+        "command": "spotify-lyrics.nextTrack",
+        "title": "Spotify Lyrics: Bài tiếp theo",
+        "icon": "$(debug-step-over)"
+      },
+      {
+        "command": "spotify-lyrics.prevTrack",
+        "title": "Spotify Lyrics: Bài trước đó",
+        "icon": "$(debug-step-back)"
+      },
+      {
+        "command": "spotify-lyrics.demoMode",
+        "title": "Spotify Lyrics: Bật chế độ Demo xem trước hiệu ứng",
+        "icon": "$(sparkle)"
+      }
+    ],
+    "configuration": {
+      "title": "Spotify Floating Lyrics",
+      "properties": {
+        "spotifyLyrics.clientId": {
+          "type": "string",
+          "default": "",
+          "description": "Spotify Client ID từ Spotify Developer Dashboard"
+        },
+        "spotifyLyrics.animationMode": {
+          "type": "string",
+          "enum": [
+            "rising",
+            "karaoke",
+            "danmaku"
+          ],
+          "enumDescriptions": [
+            "Các dòng chữ xuất hiện từ dưới bay lên trên và mờ dần (Mặc định)",
+            "Cuộn lời bài hát mượt mà kiểu Karaoke, dòng hiện tại phát sáng",
+            "Bong bóng chữ nổi ngẫu nhiên lơ lửng và mờ dần"
+          ],
+          "default": "rising",
+          "description": "Kiểu hiệu ứng chuyển động của lời bài hát"
+        },
+        "spotifyLyrics.fontSize": {
+          "type": "number",
+          "default": 24,
+          "description": "Cỡ chữ của lời bài hát (pixel)"
+        },
+        "spotifyLyrics.lyricOffsetMs": {
+          "type": "number",
+          "default": 0,
+          "description": "Bù trừ thời gian khớp lời (mili-giây, ví dụ 500 hoặc -500)"
+        },
+        "spotifyLyrics.pollInterval": {
+          "type": "number",
+          "default": 1000,
+          "description": "Khoảng thời gian cập nhật tiến trình phát nhạc từ Spotify (ms)"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run build",
+    "compile": "tsc -p ./",
+    "watch": "node esbuild.js --watch",
+    "build": "node esbuild.js --production"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "@types/vscode": "^1.85.0",
+    "esbuild": "^0.20.1",
+    "typescript": "^5.3.3"
+  }
+}

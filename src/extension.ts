@@ -1,0 +1,94 @@
+import * as vscode from 'vscode';
+import { SpotifyService } from './services/spotify';
+import { LyricsService } from './services/lyrics';
+import { LyricsViewManager } from './views/lyricsViewProvider';
+
+let statusBarItem: vscode.StatusBarItem;
+
+export async function activate(context: vscode.ExtensionContext) {
+  console.log('Activating Spotify Floating Lyrics Extension...');
+
+  const spotifyService = new SpotifyService(context);
+  const lyricsService = new LyricsService();
+  const lyricsViewManager = new LyricsViewManager(context, spotifyService, lyricsService);
+
+  // Register Webview View Provider for Sidebar
+  context.subscriptions.push(
+    vscode.window.registerWebviewViewProvider(
+      LyricsViewManager.viewType,
+      lyricsViewManager,
+      {
+        webviewOptions: { retainContextWhenHidden: true },
+      }
+    )
+  );
+
+  // Status Bar Item
+  statusBarItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
+  statusBarItem.command = 'spotify-lyrics.openLyricsPanel';
+  statusBarItem.text = '$(music) Spotify Lyrics';
+  statusBarItem.tooltip = 'Nhấn để mở bảng lời bài hát chuyển động';
+  statusBarItem.show();
+  context.subscriptions.push(statusBarItem);
+
+  // Update status bar on playback changes
+  spotifyService.onPlaybackChange.event((playback) => {
+    if (playback && playback.track && playback.isPlaying) {
+      statusBarItem.text = `$(play) ${playback.track.name} - ${playback.track.artists[0] || ''}`;
+      statusBarItem.tooltip = `Đang phát: ${playback.track.name}\nNhấn để xem lời bài hát chuyển động`;
+    } else if (playback && playback.track) {
+      statusBarItem.text = `$(debug-pause) ${playback.track.name}`;
+      statusBarItem.tooltip = `Tạm dừng: ${playback.track.name}`;
+    } else {
+      statusBarItem.text = '$(music) Spotify Lyrics';
+      statusBarItem.tooltip = 'Nhấn để mở bảng lời bài hát chuyển động';
+    }
+  });
+
+  // Register Commands
+  context.subscriptions.push(
+    vscode.commands.registerCommand('spotify-lyrics.openLyricsPanel', () => {
+      lyricsViewManager.openStandalonePanel();
+    }),
+
+    vscode.commands.registerCommand('spotify-lyrics.login', async () => {
+      lyricsViewManager.stopDemoMode();
+      await spotifyService.login();
+    }),
+
+    vscode.commands.registerCommand('spotify-lyrics.logout', async () => {
+      lyricsViewManager.stopDemoMode();
+      await spotifyService.logout();
+    }),
+
+    vscode.commands.registerCommand('spotify-lyrics.togglePlayPause', async () => {
+      await spotifyService.togglePlayPause();
+    }),
+
+    vscode.commands.registerCommand('spotify-lyrics.nextTrack', async () => {
+      await spotifyService.nextTrack();
+    }),
+
+    vscode.commands.registerCommand('spotify-lyrics.prevTrack', async () => {
+      await spotifyService.prevTrack();
+    }),
+
+    vscode.commands.registerCommand('spotify-lyrics.demoMode', () => {
+      lyricsViewManager.openStandalonePanel();
+      lyricsViewManager.startDemoMode();
+    })
+  );
+
+  // Cleanups
+  context.subscriptions.push(spotifyService);
+  context.subscriptions.push(lyricsViewManager);
+
+  // Initialize Spotify Auth / Session
+  await spotifyService.initialize();
+}
+
+export function deactivate() {
+  if (statusBarItem) {
+    statusBarItem.dispose();
+  }
+}
