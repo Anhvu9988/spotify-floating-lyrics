@@ -423,6 +423,60 @@ export function getWebviewContent(webview: vscode.Webview, extensionUri: vscode.
       }
     }
 
+    /* ======================================================== */
+    /* MODE 4: WAVE (Sóng lượn bồng bềnh từ dưới lên)           */
+    /* ======================================================== */
+    .wave-item {
+      position: absolute;
+      bottom: 4%;
+      max-width: 75%;
+      font-size: var(--font-size);
+      font-weight: 700;
+      padding: 10px 18px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(0, 229, 255, 0.14), rgba(29, 185, 84, 0.16));
+      border: 1px solid rgba(0, 229, 255, 0.35);
+      color: #e0f7fa;
+      text-shadow: 0 0 18px rgba(0, 229, 255, 0.7);
+      animation: floatWave 4.6s ease-in-out forwards;
+      pointer-events: none;
+    }
+
+    @keyframes floatWave {
+      0% { opacity: 0.4; transform: translateY(40px) translateX(0px) rotate(-1.5deg); }
+      10% { opacity: 1; transform: translateY(0px) translateX(22px) rotate(1deg); }
+      35% { opacity: 1; transform: translateY(-90px) translateX(-24px) rotate(-1.5deg); }
+      65% { opacity: 0.8; transform: translateY(-180px) translateX(24px) rotate(1.5deg); }
+      100% { opacity: 0; transform: translateY(-290px) translateX(-12px) rotate(0deg); filter: blur(5px); }
+    }
+
+    /* ======================================================== */
+    /* MODE 5: TYPEWRITER (Gõ chữ rồi bay lên mờ dần)           */
+    /* ======================================================== */
+    .typewriter-item {
+      position: absolute;
+      bottom: 6%;
+      max-width: 80%;
+      font-family: 'Cascadia Code', 'Fira Code', Consolas, monospace;
+      font-size: calc(var(--font-size) * 0.9);
+      font-weight: 600;
+      padding: 10px 16px;
+      border-radius: 8px;
+      background: rgba(15, 20, 28, 0.82);
+      border-left: 3px solid #1db954;
+      color: #a7ffeb;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      animation: floatTypewriter 4.5s ease-out forwards;
+      pointer-events: none;
+    }
+
+    @keyframes floatTypewriter {
+      0% { opacity: 0.85; transform: translateY(20px); }
+      35% { opacity: 1; transform: translateY(0px); }
+      75% { opacity: 0.75; transform: translateY(-140px); }
+      100% { opacity: 0; transform: translateY(-250px); filter: blur(4px); }
+    }
+
     /* Empty state */
     .empty-state {
       display: flex;
@@ -562,9 +616,11 @@ export function getWebviewContent(webview: vscode.Webview, extensionUri: vscode.
     <!-- Secondary Controls & Mode Switcher -->
     <div class="sub-toolbar">
       <div class="mode-pills">
-        <button class="pill-btn active" id="btnModeRising" title="Chữ xuất hiện từ dưới lên rồi mờ dần">Bay lên (Rising)</button>
-        <button class="pill-btn" id="btnModeKaraoke" title="Cuộn mượt mà kiểu Karaoke">Karaoke</button>
+        <button class="pill-btn active" id="btnModeRising" title="Chữ xuất hiện từ dưới lên rồi mờ dần">Bay lên</button>
+        <button class="pill-btn" id="btnModeWave" title="Chữ bay lên uốn lượn theo sóng">Sóng lượn</button>
+        <button class="pill-btn" id="btnModeTypewriter" title="Gõ từng chữ rồi bay lên">Gõ chữ</button>
         <button class="pill-btn" id="btnModeDanmaku" title="Bong bóng bay">Bong bóng</button>
+        <button class="pill-btn" id="btnModeKaraoke" title="Cuộn mượt mà kiểu Karaoke">Karaoke</button>
       </div>
 
       <div class="toolbar-actions">
@@ -644,6 +700,8 @@ export function getWebviewContent(webview: vscode.Webview, extensionUri: vscode.
     const lyricsStage = document.getElementById('lyricsStage');
 
     const btnModeRising = document.getElementById('btnModeRising');
+    const btnModeWave = document.getElementById('btnModeWave');
+    const btnModeTypewriter = document.getElementById('btnModeTypewriter');
     const btnModeKaraoke = document.getElementById('btnModeKaraoke');
     const btnModeDanmaku = document.getElementById('btnModeDanmaku');
 
@@ -701,10 +759,13 @@ export function getWebviewContent(webview: vscode.Webview, extensionUri: vscode.
     function setAnimationMode(mode) {
       animationMode = mode;
       btnModeRising.classList.toggle('active', mode === 'rising');
+      btnModeWave.classList.toggle('active', mode === 'wave');
+      btnModeTypewriter.classList.toggle('active', mode === 'typewriter');
       btnModeKaraoke.classList.toggle('active', mode === 'karaoke');
       btnModeDanmaku.classList.toggle('active', mode === 'danmaku');
 
-      risingContainer.style.display = mode === 'rising' ? 'flex' : 'none';
+      const usesRisingStage = mode === 'rising' || mode === 'wave' || mode === 'typewriter';
+      risingContainer.style.display = usesRisingStage ? 'flex' : 'none';
       karaokeContainer.style.display = mode === 'karaoke' ? 'flex' : 'none';
       danmakuContainer.style.display = mode === 'danmaku' ? 'flex' : 'none';
 
@@ -721,6 +782,8 @@ export function getWebviewContent(webview: vscode.Webview, extensionUri: vscode.
     }
 
     btnModeRising.addEventListener('click', () => setAnimationMode('rising'));
+    btnModeWave.addEventListener('click', () => setAnimationMode('wave'));
+    btnModeTypewriter.addEventListener('click', () => setAnimationMode('typewriter'));
     btnModeKaraoke.addEventListener('click', () => setAnimationMode('karaoke'));
     btnModeDanmaku.addEventListener('click', () => setAnimationMode('danmaku'));
 
@@ -793,11 +856,60 @@ export function getWebviewContent(webview: vscode.Webview, extensionUri: vscode.
 
       if (animationMode === 'rising') {
         spawnRisingLine(text);
+      } else if (animationMode === 'wave') {
+        spawnWaveLine(text);
+      } else if (animationMode === 'typewriter') {
+        spawnTypewriterLine(text);
       } else if (animationMode === 'danmaku') {
         spawnDanmakuLine(text);
       } else if (animationMode === 'karaoke') {
         highlightKaraokeLine(idx);
       }
+    }
+
+    // SPAWN WAVE LINE
+    function spawnWaveLine(text) {
+      if (risingContainer.children.length > 6) {
+        risingContainer.removeChild(risingContainer.firstElementChild);
+      }
+      const el = document.createElement('div');
+      el.className = 'wave-item';
+      el.style.left = (6 + Math.random() * 42) + '%';
+      el.style.bottom = (3 + Math.random() * 12) + '%';
+      el.innerHTML = '🌊 ' + escapeHtml(text);
+      risingContainer.appendChild(el);
+      setTimeout(() => {
+        if (el.parentNode) el.parentNode.removeChild(el);
+      }, 4600);
+    }
+
+    // SPAWN TYPEWRITER LINE
+    function spawnTypewriterLine(text) {
+      if (risingContainer.children.length > 5) {
+        risingContainer.removeChild(risingContainer.firstElementChild);
+      }
+      const el = document.createElement('div');
+      el.className = 'typewriter-item';
+      el.style.left = (6 + Math.random() * 35) + '%';
+      el.style.bottom = (4 + Math.random() * 14) + '%';
+      risingContainer.appendChild(el);
+
+      let charIdx = 0;
+      const stepMs = Math.max(15, Math.min(45, Math.floor(900 / Math.max(1, text.length))));
+      const typeTimer = setInterval(() => {
+        charIdx++;
+        if (charIdx >= text.length) {
+          el.innerText = text;
+          clearInterval(typeTimer);
+        } else {
+          el.innerText = text.slice(0, charIdx) + '▌';
+        }
+      }, stepMs);
+
+      setTimeout(() => {
+        clearInterval(typeTimer);
+        if (el.parentNode) el.parentNode.removeChild(el);
+      }, 4500);
     }
 
     // SPAWN RISING LINE (Chữ xuất hiện từ dưới lên rồi biến mất dần)
@@ -957,7 +1069,9 @@ export function getWebviewContent(webview: vscode.Webview, extensionUri: vscode.
       }
 
       emptyState.style.display = 'none';
-      if (animationMode === 'rising') risingContainer.style.display = 'flex';
+      if (animationMode === 'rising' || animationMode === 'wave' || animationMode === 'typewriter') {
+        risingContainer.style.display = 'flex';
+      }
       else if (animationMode === 'karaoke') karaokeContainer.style.display = 'flex';
       else if (animationMode === 'danmaku') danmakuContainer.style.display = 'flex';
 

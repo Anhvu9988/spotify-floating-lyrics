@@ -28,7 +28,9 @@ export interface LyricData {
   plainLyrics?: string;
 }
 
-export type AnimationMode = 'rising' | 'karaoke' | 'danmaku';
+export type AnimationMode = 'rising' | 'karaoke' | 'danmaku' | 'wave' | 'typewriter';
+
+export type EditorEffect = 'neon-random' | 'wave' | 'typewriter' | 'rainbow' | 'classic';
 
 export interface WebviewState {
   playback?: PlaybackState;

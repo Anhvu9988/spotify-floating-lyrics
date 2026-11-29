@@ -84,6 +84,11 @@
         "command": "spotify-lyrics.toggleEditorLyrics",
         "title": "Spotify Lyrics: Bật/Tắt chữ bay trên trình soạn thảo code",
         "icon": "$(eye)"
+      },
+      {
+        "command": "spotify-lyrics.cycleEditorEffect",
+        "title": "Spotify Lyrics: Đổi hiệu ứng chữ bay trên code",
+        "icon": "$(wand)"
       }
     ],
     "configuration": {
@@ -94,6 +99,25 @@
           "default": true,
           "description": "Hiển thị lời bài hát bay từ dưới lên và mờ dần trực tiếp trên khu vực code"
         },
+        "spotifyLyrics.editorEffect": {
+          "type": "string",
+          "enum": [
+            "neon-random",
+            "wave",
+            "typewriter",
+            "rainbow",
+            "classic"
+          ],
+          "enumDescriptions": [
+            "Mỗi dòng một màu Neon ngẫu nhiên bay từ dưới lên (Mặc định)",
+            "Chữ bay từ dưới lên và lượn sóng sang trái/phải",
+            "Gõ từng chữ cái nhanh rồi bay lên mờ dần",
+            "Chữ đổi màu cầu vồng liên tục khi bay lên",
+            "Màu xanh Spotify cổ điển"
+          ],
+          "default": "neon-random",
+          "description": "Hiệu ứng của các dòng chữ bay trực tiếp trên trình soạn thảo code"
+        },
         "spotifyLyrics.clientId": {
           "type": "string",
           "default": "",
@@ -103,16 +127,20 @@
           "type": "string",
           "enum": [
             "rising",
-            "karaoke",
-            "danmaku"
+            "wave",
+            "typewriter",
+            "danmaku",
+            "karaoke"
           ],
           "enumDescriptions": [
             "Các dòng chữ xuất hiện từ dưới bay lên trên và mờ dần (Mặc định)",
-            "Cuộn lời bài hát mượt mà kiểu Karaoke, dòng hiện tại phát sáng",
-            "Bong bóng chữ nổi ngẫu nhiên lơ lửng và mờ dần"
+            "Chữ bay lên uốn lượn theo sóng",
+            "Gõ từng chữ cái rồi bay lên mờ dần",
+            "Bong bóng chữ nổi ngẫu nhiên lơ lửng và mờ dần",
+            "Cuộn lời bài hát mượt mà kiểu Karaoke, dòng hiện tại phát sáng"
           ],
           "default": "rising",
-          "description": "Kiểu hiệu ứng chuyển động của lời bài hát"
+          "description": "Kiểu hiệu ứng chuyển động của lời bài hát trong khung Webview"
         },
         "spotifyLyrics.fontSize": {
           "type": "number",

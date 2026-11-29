@@ -100,6 +100,22 @@ export async function activate(context: vscode.ExtensionContext) {
           ? 'Đã bật hiển thị lời bài hát bay trên trình soạn thảo code!'
           : 'Đã tắt hiển thị lời bài hát trên trình soạn thảo code.'
       );
+    }),
+
+    vscode.commands.registerCommand('spotify-lyrics.cycleEditorEffect', async () => {
+      const effects = [
+        { id: 'neon-random', label: 'Neon Đa Sắc (Ngẫu nhiên)' },
+        { id: 'wave', label: 'Sóng Lượn (Wave)' },
+        { id: 'typewriter', label: 'Gõ Chữ (Typewriter)' },
+        { id: 'rainbow', label: 'Cầu Vồng Chuyển Màu (Rainbow)' },
+        { id: 'classic', label: 'Spotify Xanh Cổ Điển' },
+      ];
+      const config = vscode.workspace.getConfiguration('spotifyLyrics');
+      const current = config.get<string>('editorEffect', 'neon-random');
+      const currentIndex = effects.findIndex((e) => e.id === current);
+      const next = effects[(currentIndex + 1) % effects.length];
+      await config.update('editorEffect', next.id, vscode.ConfigurationTarget.Global);
+      vscode.window.showInformationMessage(`Hiệu ứng chữ bay trên code: ${next.label}`);
     })
   );
 

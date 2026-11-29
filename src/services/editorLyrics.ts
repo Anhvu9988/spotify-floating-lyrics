@@ -1,5 +1,23 @@
 import * as vscode from 'vscode';
-import { LyricData, PlaybackState } from '../types';
+import { EditorEffect, LyricData, PlaybackState } from '../types';
+
+const NEON_PALETTE: ReadonlyArray<[number, number, number]> = [
+  [30, 215, 96],   // Spotify Green
+  [0, 229, 255],   // Cyan Neon
+  [255, 82, 168],  // Hot Pink
+  [179, 136, 255], // Electric Violet
+  [255, 202, 40],  // Warm Gold
+];
+
+function hslToRgb(h: number, s: number, l: number): [number, number, number] {
+  const sNorm = s / 100;
+  const lNorm = l / 100;
+  const k = (n: number) => (n + h / 30) % 12;
+  const a = sNorm * Math.min(lNorm, 1 - lNorm);
+  const f = (n: number) =>
+    lNorm - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+  return [Math.round(255 * f(0)), Math.round(255 * f(8)), Math.round(255 * f(4))];
+}
 
 interface FloatingLyricItem {
   text: string;
@@ -8,6 +26,8 @@ interface FloatingLyricItem {
   marginLeftPx: number;
   startOffset: number;
   riseDelta: number;
+  rgb: [number, number, number];
+  hueOffset: number;
 }
 
 export class EditorLyricsService implements vscode.Disposable {
@@ -20,6 +40,7 @@ export class EditorLyricsService implements vscode.Disposable {
   private lastRenderSignature: string = '';
   private enabled: boolean = true;
   private lyricOffsetMs: number = 0;
+  private editorEffect: EditorEffect = 'neon-random';
 
   private readonly disposables: vscode.Disposable[] = [];
 
@@ -46,6 +67,8 @@ export class EditorLyricsService implements vscode.Disposable {
     const config = vscode.workspace.getConfiguration('spotifyLyrics');
     const newEnabled = config.get<boolean>('showInEditor', true);
     this.lyricOffsetMs = config.get<number>('lyricOffsetMs', 0);
+    this.editorEffect = config.get<EditorEffect>('editorEffect', 'neon-random');
+    this.lastRenderSignature = '';
 
     if (this.enabled !== newEnabled) {
       this.enabled = newEnabled;
@@ -133,6 +156,7 @@ export class EditorLyricsService implements vscode.Disposable {
         this.lastActiveLineIndex = newIndex;
         const text = lines[newIndex].text.trim();
         if (text) {
+          const rgb = NEON_PALETTE[Math.floor(Math.random() * NEON_PALETTE.length)];
           this.activeFloatingItems.push({
             text,
             spawnedAt: now,
@@ -140,6 +164,8 @@ export class EditorLyricsService implements vscode.Disposable {
             marginLeftPx: 24 + Math.floor(Math.random() * 220),
             startOffset: Math.floor(Math.random() * 4),
             riseDelta: Math.floor(Math.random() * 5) - 2,
+            rgb,
+            hueOffset: Math.floor(Math.random() * 360),
           });
           if (this.activeFloatingItems.length > 4) {
             this.activeFloatingItems.shift();
@@ -177,7 +203,13 @@ export class EditorLyricsService implements vscode.Disposable {
     const startLine = Math.max(topLine, bottomLine - 1);
 
     const usedLines = new Set<number>();
-    const frameSpecs: Array<{ line: number; text: string; alpha: number; marginLeftPx: number }> = [];
+    const frameSpecs: Array<{
+      line: number;
+      text: string;
+      alpha: number;
+      marginLeftPx: number;
+      rgb: [number, number, number];
+    }> = [];
 
     // Render newest at the bottom, older higher up
     for (let i = this.activeFloatingItems.length - 1; i >= 0; i--) {
@@ -208,15 +240,35 @@ export class EditorLyricsService implements vscode.Disposable {
       const quantizedAlpha = Math.round(alpha * 20) / 20;
       if (quantizedAlpha <= 0.02) continue;
 
+      let displayText = item.text;
+      let marginLeftPx = item.marginLeftPx;
+      let rgb: [number, number, number] = item.rgb;
+
+      if (this.editorEffect === 'classic') {
+        rgb = [30, 215, 96];
+      } else if (this.editorEffect === 'wave') {
+        marginLeftPx = Math.max(12, item.marginLeftPx + Math.round(Math.sin(progress * Math.PI * 3) * 36));
+      } else if (this.editorEffect === 'typewriter') {
+        if (progress < 0.3) {
+          const charCount = Math.max(1, Math.ceil((progress / 0.3) * item.text.length));
+          displayText = item.text.slice(0, charCount) + '▌';
+        }
+      } else if (this.editorEffect === 'rainbow') {
+        rgb = hslToRgb((item.hueOffset + progress * 220) % 360, 90, 65);
+      }
+
       frameSpecs.push({
         line: targetLine,
-        text: item.text,
+        text: displayText,
         alpha: quantizedAlpha,
-        marginLeftPx: item.marginLeftPx,
+        marginLeftPx,
+        rgb,
       });
     }
 
-    const signature = frameSpecs.map((s) => `${s.line}:${s.alpha}:${s.marginLeftPx}:${s.text}`).join('|');
+    const signature = frameSpecs
+      .map((s) => `${s.line}:${s.alpha}:${s.marginLeftPx}:${s.rgb.join(',')}:${s.text}`)
+      .join('|');
     if (signature === this.lastRenderSignature) {
       return;
     }
@@ -227,13 +279,14 @@ export class EditorLyricsService implements vscode.Disposable {
       const lineLength = editor.document.lineAt(spec.line).text.length;
       const pos = new vscode.Position(spec.line, lineLength);
       const range = new vscode.Range(pos, pos);
+      const [r, g, b] = spec.rgb;
 
       const decoType = vscode.window.createTextEditorDecorationType({
         after: {
           contentText: `  ✦ ${spec.text}`,
-          color: `rgba(30, 215, 96, ${spec.alpha.toFixed(2)})`,
+          color: `rgba(${r}, ${g}, ${b}, ${spec.alpha.toFixed(2)})`,
           backgroundColor: `rgba(16, 20, 28, ${(spec.alpha * 0.78).toFixed(2)})`,
-          border: `1px solid rgba(29, 185, 84, ${(spec.alpha * 0.35).toFixed(2)})`,
+          border: `1px solid rgba(${r}, ${g}, ${b}, ${(spec.alpha * 0.4).toFixed(2)})`,
           margin: `0 0 0 ${spec.marginLeftPx}px`,
           fontStyle: 'italic',
           fontWeight: '600',
