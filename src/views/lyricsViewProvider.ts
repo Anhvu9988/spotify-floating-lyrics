@@ -18,6 +18,9 @@ export class LyricsViewManager implements vscode.WebviewViewProvider {
   private demoTimer: NodeJS.Timeout | null = null;
   private demoProgressMs: number = 0;
 
+  public readonly onPlaybackUpdate = new vscode.EventEmitter<PlaybackState | null>();
+  public readonly onLyricsUpdate = new vscode.EventEmitter<LyricData | null>();
+
   constructor(
     private readonly context: vscode.ExtensionContext,
     private readonly spotifyService: SpotifyService,
@@ -180,7 +183,7 @@ export class LyricsViewManager implements vscode.WebviewViewProvider {
     this.broadcastMessage('lyrics', lyrics);
 
     this.demoTimer = setInterval(() => {
-      if (!this.isDemoMode || !isPlaying) return;
+      if (!this.isDemoMode || !this.currentPlayback?.isPlaying) return;
 
       this.demoProgressMs += 1000;
       if (this.demoProgressMs >= track.durationMs) {
@@ -235,6 +238,12 @@ export class LyricsViewManager implements vscode.WebviewViewProvider {
   }
 
   private broadcastMessage(type: string, payload: any): void {
+    if (type === 'playback') {
+      this.onPlaybackUpdate.fire(payload);
+    } else if (type === 'lyrics') {
+      this.onLyricsUpdate.fire(payload);
+    }
+
     if (this.sidebarWebviewView) {
       this.sidebarWebviewView.webview.postMessage({ type, payload });
     }
@@ -261,5 +270,7 @@ export class LyricsViewManager implements vscode.WebviewViewProvider {
     if (this.standalonePanel) {
       this.standalonePanel.dispose();
     }
+    this.onPlaybackUpdate.dispose();
+    this.onLyricsUpdate.dispose();
   }
 }

@@ -79,11 +79,21 @@
         "command": "spotify-lyrics.demoMode",
         "title": "Spotify Lyrics: Bật chế độ Demo xem trước hiệu ứng",
         "icon": "$(sparkle)"
+      },
+      {
+        "command": "spotify-lyrics.toggleEditorLyrics",
+        "title": "Spotify Lyrics: Bật/Tắt chữ bay trên trình soạn thảo code",
+        "icon": "$(eye)"
       }
     ],
     "configuration": {
       "title": "Spotify Floating Lyrics",
       "properties": {
+        "spotifyLyrics.showInEditor": {
+          "type": "boolean",
+          "default": true,
+          "description": "Hiển thị lời bài hát bay từ dưới lên và mờ dần trực tiếp trên khu vực code"
+        },
         "spotifyLyrics.clientId": {
           "type": "string",
           "default": "",

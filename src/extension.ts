@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import { SpotifyService } from './services/spotify';
 import { LyricsService } from './services/lyrics';
 import { LyricsViewManager } from './views/lyricsViewProvider';
+import { EditorLyricsService } from './services/editorLyrics';
 
 let statusBarItem: vscode.StatusBarItem;
 
@@ -11,6 +12,16 @@ export async function activate(context: vscode.ExtensionContext) {
   const spotifyService = new SpotifyService(context);
   const lyricsService = new LyricsService();
   const lyricsViewManager = new LyricsViewManager(context, spotifyService, lyricsService);
+  const editorLyricsService = new EditorLyricsService();
+
+  context.subscriptions.push(
+    lyricsViewManager.onPlaybackUpdate.event((playback) => {
+      editorLyricsService.updatePlayback(playback);
+    }),
+    lyricsViewManager.onLyricsUpdate.event((lyrics) => {
+      editorLyricsService.updateLyrics(lyrics);
+    })
+  );
 
   // Register Webview View Provider for Sidebar
   context.subscriptions.push(
@@ -74,14 +85,28 @@ export async function activate(context: vscode.ExtensionContext) {
     }),
 
     vscode.commands.registerCommand('spotify-lyrics.demoMode', () => {
-      lyricsViewManager.openStandalonePanel();
+      if (!vscode.window.activeTextEditor) {
+        lyricsViewManager.openStandalonePanel();
+      }
       lyricsViewManager.startDemoMode();
+    }),
+
+    vscode.commands.registerCommand('spotify-lyrics.toggleEditorLyrics', async () => {
+      const config = vscode.workspace.getConfiguration('spotifyLyrics');
+      const current = config.get<boolean>('showInEditor', true);
+      await config.update('showInEditor', !current, vscode.ConfigurationTarget.Global);
+      vscode.window.showInformationMessage(
+        !current
+          ? 'Đã bật hiển thị lời bài hát bay trên trình soạn thảo code!'
+          : 'Đã tắt hiển thị lời bài hát trên trình soạn thảo code.'
+      );
     })
   );
 
   // Cleanups
   context.subscriptions.push(spotifyService);
   context.subscriptions.push(lyricsViewManager);
+  context.subscriptions.push(editorLyricsService);
 
   // Initialize Spotify Auth / Session
   await spotifyService.initialize();
