@@ -331,6 +331,7 @@ export class SpotifyService {
     }
 
     try {
+      const requestStart = Date.now();
       const res = await fetch(`${SPOTIFY_API_BASE}/me/player/currently-playing`, {
         headers: {
           Authorization: `Bearer ${token}`,
@@ -351,6 +352,7 @@ export class SpotifyService {
       }
 
       const data = (await res.json()) as any;
+      const rtt = Date.now() - requestStart;
       if (!data || !data.item) {
         this.onPlaybackChange.fire(null);
         return null;
@@ -369,7 +371,8 @@ export class SpotifyService {
       const playback: PlaybackState = {
         isPlaying: !!data.is_playing,
         progressMs: data.progress_ms || 0,
-        timestamp: Date.now(),
+        // Compensate for half of network round-trip latency
+        timestamp: requestStart + Math.round(rtt / 2),
         track,
         device: data.device?.name,
       };

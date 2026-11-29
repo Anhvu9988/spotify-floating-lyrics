@@ -85,11 +85,15 @@ export class EditorLyricsService implements vscode.Disposable {
     this.lastActiveLineIndex = -1;
     this.activeFloatingItems = [];
     this.clearDecorations();
+    if (this.enabled && this.currentPlayback?.isPlaying) {
+      this.tick();
+    }
   }
 
   private startLoop(): void {
     if (this.renderTimer) return;
-    this.renderTimer = setInterval(() => this.tick(), 90);
+    this.tick();
+    this.renderTimer = setInterval(() => this.tick(), 50);
   }
 
   private stopLoop(): void {
@@ -129,7 +133,7 @@ export class EditorLyricsService implements vscode.Disposable {
           this.activeFloatingItems.push({
             text,
             spawnedAt: now,
-            durationMs: 4600,
+            durationMs: 3800,
           });
           if (this.activeFloatingItems.length > 4) {
             this.activeFloatingItems.shift();
@@ -183,10 +187,10 @@ export class EditorLyricsService implements vscode.Disposable {
       }
       usedLines.add(targetLine);
 
-      // Opacity curve: fade in (0..0.15), stay bright (0.15..0.55), fade out (0.55..1.0)
+      // Opacity curve: instant crisp fade in (0..0.04), stay bright (0.04..0.55), fade out (0.55..1.0)
       let alpha: number;
-      if (progress < 0.15) {
-        alpha = progress / 0.15;
+      if (progress < 0.04) {
+        alpha = 0.55 + (progress / 0.04) * 0.45;
       } else if (progress < 0.55) {
         alpha = 1.0;
       } else {

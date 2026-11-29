@@ -289,12 +289,12 @@ export function getWebviewContent(webview: vscode.Webview, extensionUri: vscode.
 
     @keyframes floatUpAndFade {
       0% {
-        opacity: 0;
-        transform: translateY(80px) scale(0.92);
-        filter: blur(6px);
-        color: rgba(255, 255, 255, 0.5);
+        opacity: 0.3;
+        transform: translateY(45px) scale(0.95);
+        filter: blur(2px);
+        color: rgba(255, 255, 255, 0.7);
       }
-      18% {
+      6% {
         opacity: 1;
         transform: translateY(0px) scale(1.05);
         filter: blur(0px);
