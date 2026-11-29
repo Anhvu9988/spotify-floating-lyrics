@@ -111,6 +111,21 @@ export class EditorLyricsService implements vscode.Disposable {
     this.lastActiveLineIndex = -1;
     this.activeFloatingItems = [];
     this.clearDecorations();
+
+    if (!lyrics && this.enabled && this.currentPlayback?.track && this.currentPlayback.isPlaying) {
+      const rgb = NEON_PALETTE[0];
+      this.activeFloatingItems.push({
+        text: `♪ Đang phát: ${this.currentPlayback.track.name} (Chưa có lời trên LRCLIB)`,
+        spawnedAt: Date.now(),
+        durationMs: 4000,
+        marginLeftPx: 36,
+        startOffset: 1,
+        riseDelta: 0,
+        rgb,
+        hueOffset: 120,
+      });
+    }
+
     if (this.enabled && this.currentPlayback?.isPlaying) {
       this.tick();
     }

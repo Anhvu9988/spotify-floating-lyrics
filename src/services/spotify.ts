@@ -32,6 +32,8 @@ export class SpotifyService {
   public onAuthStatusChange: vscode.EventEmitter<boolean> = new vscode.EventEmitter<boolean>();
 
   private lastTrackId: string | null = null;
+  public lastApiError: string | null = null;
+  public lastHttpStatus: number = 0;
 
   constructor(private context: vscode.ExtensionContext) {
     this.secretStorage = context.secrets;
@@ -338,18 +340,42 @@ export class SpotifyService {
         },
       });
 
-      if (res.status === 204 || res.status > 300) {
+      this.lastHttpStatus = res.status;
+
+      if (res.status === 204) {
+        this.lastApiError = null;
+        this.onPlaybackChange.fire(null);
+        return null;
+      }
+
+      if (res.status > 300) {
         if (res.status === 401) {
           // Token expired unexpectedly, try refreshing
           const refreshed = await this.refreshAccessToken();
           if (refreshed) {
             return this.fetchCurrentPlayback();
           }
+          if (this.lastApiError !== '401') {
+            this.lastApiError = '401';
+            vscode.window.showWarningMessage('Phiên đăng nhập Spotify đã hết hạn. Vui lòng đăng nhập lại.');
+          }
+        } else if (res.status === 403) {
+          if (this.lastApiError !== '403') {
+            this.lastApiError = '403';
+            vscode.window.showErrorMessage(
+              'Spotify từ chối truy cập (403). Hãy vào Spotify Developer Dashboard -> Settings -> User Management và thêm email tài khoản Spotify của bạn!'
+            );
+          }
+        } else if (res.status === 429) {
+          this.lastApiError = '429 (Quá nhiều yêu cầu)';
+        } else {
+          this.lastApiError = `HTTP ${res.status}`;
         }
-        // Player is stopped/idle
         this.onPlaybackChange.fire(null);
         return null;
       }
+
+      this.lastApiError = null;
 
       const data = (await res.json()) as any;
       const rtt = Date.now() - requestStart;

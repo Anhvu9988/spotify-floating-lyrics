@@ -65,13 +65,19 @@ export class LyricsService {
         return searchResult;
       }
 
-      // 3. Try search with just track title if artist search didn't match
-      if (cleanedTitle !== track.name) {
-        const fallbackSearch = await this.fetchLrclibSearch(cleanedTitle);
-        if (fallbackSearch) {
-          this.cache.set(cacheKey, fallbackSearch);
-          return fallbackSearch;
-        }
+      // 3. Try fuzzy query search (great for Vietnamese / non-exact artist names)
+      const fuzzyQuery = `${cleanedTitle} ${track.artists[0] || ''}`.trim();
+      const fuzzyResult = await this.fetchLrclibFuzzySearch(fuzzyQuery);
+      if (fuzzyResult) {
+        this.cache.set(cacheKey, fuzzyResult);
+        return fuzzyResult;
+      }
+
+      // 4. Try search with just track title
+      const titleOnlySearch = await this.fetchLrclibSearch(cleanedTitle);
+      if (titleOnlySearch) {
+        this.cache.set(cacheKey, titleOnlySearch);
+        return titleOnlySearch;
       }
     } catch (err) {
       console.error('Error fetching lyrics from LRCLIB:', err);
@@ -115,6 +121,25 @@ export class LyricsService {
 
     const data = (await res.json()) as any;
     return this.parseLrclibResponse(data, track);
+  }
+
+  private async fetchLrclibFuzzySearch(query: string): Promise<LyricData | null> {
+    if (!query) return null;
+    const params = new URLSearchParams({ q: query });
+    const res = await fetch(`https://lrclib.net/api/search?${params.toString()}`, {
+      headers: {
+        'User-Agent': 'VSCode-Spotify-Floating-Lyrics/1.0.0 (https://github.com)',
+      },
+    });
+    if (!res.ok) return null;
+    const list = (await res.json()) as any[];
+    if (!Array.isArray(list) || list.length === 0) return null;
+    const withSynced = list.find((item) => !!item.syncedLyrics);
+    const selected = withSynced || list[0];
+    return this.parseLrclibResponse(selected, {
+      name: selected.trackName || query,
+      artists: [selected.artistName || ''],
+    });
   }
 
   private async fetchLrclibSearch(trackName: string, artistName?: string): Promise<LyricData | null> {

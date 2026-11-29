@@ -89,6 +89,11 @@
         "command": "spotify-lyrics.cycleEditorEffect",
         "title": "Spotify Lyrics: Đổi hiệu ứng chữ bay trên code",
         "icon": "$(wand)"
+      },
+      {
+        "command": "spotify-lyrics.status",
+        "title": "Spotify Lyrics: Kiểm tra trạng thái kết nối",
+        "icon": "$(pulse)"
       }
     ],
     "configuration": {

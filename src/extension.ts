@@ -116,6 +116,27 @@ export async function activate(context: vscode.ExtensionContext) {
       const next = effects[(currentIndex + 1) % effects.length];
       await config.update('editorEffect', next.id, vscode.ConfigurationTarget.Global);
       vscode.window.showInformationMessage(`Hiệu ứng chữ bay trên code: ${next.label}`);
+    }),
+
+    vscode.commands.registerCommand('spotify-lyrics.status', async () => {
+      if (!spotifyService.isAuthenticated) {
+        vscode.window.showWarningMessage('Chưa đăng nhập Spotify. Hãy chạy lệnh "Spotify Lyrics: Đăng nhập tài khoản Spotify".');
+        return;
+      }
+      const pb = await spotifyService.fetchCurrentPlayback();
+      if (spotifyService.lastApiError) {
+        vscode.window.showErrorMessage(`Lỗi Spotify API: ${spotifyService.lastApiError}`);
+        return;
+      }
+      if (!pb || !pb.track) {
+        vscode.window.showInformationMessage(
+          `Đã kết nối Spotify (HTTP ${spotifyService.lastHttpStatus || 204}), nhưng hiện không có bài hát nào đang phát (hoặc đang ở Private Session / phát file cục bộ).`
+        );
+        return;
+      }
+      vscode.window.showInformationMessage(
+        `Đã kết nối! ${pb.isPlaying ? 'Đang phát' : 'Tạm dừng'}: "${pb.track.name}" - ${pb.track.artists.join(', ')}`
+      );
     })
   );
 
