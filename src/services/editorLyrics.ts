@@ -5,6 +5,9 @@ interface FloatingLyricItem {
   text: string;
   spawnedAt: number;
   durationMs: number;
+  marginLeftPx: number;
+  startOffset: number;
+  riseDelta: number;
 }
 
 export class EditorLyricsService implements vscode.Disposable {
@@ -134,6 +137,9 @@ export class EditorLyricsService implements vscode.Disposable {
             text,
             spawnedAt: now,
             durationMs: 3800,
+            marginLeftPx: 24 + Math.floor(Math.random() * 220),
+            startOffset: Math.floor(Math.random() * 4),
+            riseDelta: Math.floor(Math.random() * 5) - 2,
           });
           if (this.activeFloatingItems.length > 4) {
             this.activeFloatingItems.shift();
@@ -171,14 +177,16 @@ export class EditorLyricsService implements vscode.Disposable {
     const startLine = Math.max(topLine, bottomLine - 1);
 
     const usedLines = new Set<number>();
-    const frameSpecs: Array<{ line: number; text: string; alpha: number }> = [];
+    const frameSpecs: Array<{ line: number; text: string; alpha: number; marginLeftPx: number }> = [];
 
     // Render newest at the bottom, older higher up
     for (let i = this.activeFloatingItems.length - 1; i >= 0; i--) {
       const item = this.activeFloatingItems[i];
       const progress = Math.min(1, Math.max(0, (now - item.spawnedAt) / item.durationMs));
 
-      let targetLine = Math.round(startLine - progress * riseLines);
+      const itemStartLine = Math.max(topLine, startLine - item.startOffset);
+      const itemRiseLines = Math.max(3, riseLines + item.riseDelta);
+      let targetLine = Math.round(itemStartLine - progress * itemRiseLines);
       targetLine = Math.max(0, Math.min(editor.document.lineCount - 1, targetLine));
 
       // Avoid two lyrics colliding on the exact same line
@@ -204,10 +212,11 @@ export class EditorLyricsService implements vscode.Disposable {
         line: targetLine,
         text: item.text,
         alpha: quantizedAlpha,
+        marginLeftPx: item.marginLeftPx,
       });
     }
 
-    const signature = frameSpecs.map((s) => `${s.line}:${s.alpha}:${s.text}`).join('|');
+    const signature = frameSpecs.map((s) => `${s.line}:${s.alpha}:${s.marginLeftPx}:${s.text}`).join('|');
     if (signature === this.lastRenderSignature) {
       return;
     }
@@ -225,7 +234,7 @@ export class EditorLyricsService implements vscode.Disposable {
           color: `rgba(30, 215, 96, ${spec.alpha.toFixed(2)})`,
           backgroundColor: `rgba(16, 20, 28, ${(spec.alpha * 0.78).toFixed(2)})`,
           border: `1px solid rgba(29, 185, 84, ${(spec.alpha * 0.35).toFixed(2)})`,
-          margin: '0 0 0 36px',
+          margin: `0 0 0 ${spec.marginLeftPx}px`,
           fontStyle: 'italic',
           fontWeight: '600',
         },

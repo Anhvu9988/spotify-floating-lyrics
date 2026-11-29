@@ -809,6 +809,10 @@ export function getWebviewContent(webview: vscode.Webview, extensionUri: vscode.
 
       const el = document.createElement('div');
       el.className = 'rising-item';
+      el.style.width = 'auto';
+      el.style.maxWidth = '75%';
+      el.style.left = (5 + Math.random() * 40) + '%';
+      el.style.bottom = (2 + Math.random() * 14) + '%';
       el.innerHTML = '<span class="glow-spark">✦</span> ' + escapeHtml(text);
       risingContainer.appendChild(el);
 
